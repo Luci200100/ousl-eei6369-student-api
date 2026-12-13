@@ -1,9 +1,10 @@
 package lk.ousl.student_api.controller;
 
-import lk.ousl.studentapi.model.Student;
+import lk.ousl.student_api.model.Student;
 import lk.ousl.student_api.repository.StudentRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import lk.ousl.student_api.dto.StudentRequest;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -38,20 +39,36 @@ public class StudentController {
     }
 
     @PostMapping
-    public ResponseEntity<Student> createStudent(@RequestBody Student student) {
+    public ResponseEntity<Student> createStudent(@RequestBody StudentRequest request) {
+
+        Student student = new Student();
+
+        student.setRegistrationNo(request.getRegistrationNo());
+        student.setFullName(request.getFullName());
+        student.setEmail(request.getEmail());
+        student.setCourse(request.getCourse());
+
         Student saved = studentRepository.save(student);
+
         return ResponseEntity.status(HttpStatus.CREATED).body(saved);
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<Student> updateStudent(@PathVariable Long id, @RequestBody Student updated) {
+    public ResponseEntity<Student> updateStudent(
+            @PathVariable Long id,
+            @RequestBody StudentRequest updated) {
+
         return studentRepository.findById(id)
                 .map(existing -> {
+
                     existing.setRegistrationNo(updated.getRegistrationNo());
                     existing.setFullName(updated.getFullName());
                     existing.setEmail(updated.getEmail());
                     existing.setCourse(updated.getCourse());
-                    return ResponseEntity.ok(studentRepository.save(existing));
+
+                    Student saved = studentRepository.save(existing);
+
+                    return ResponseEntity.ok(saved);
                 })
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }

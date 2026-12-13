@@ -1,7 +1,7 @@
 package lk.ousl.student_api;
 
 import lk.ousl.student_api.controller.StudentController;
-import lk.ousl.studentapi.model.Student;
+import lk.ousl.student_api.model.Student;
 import lk.ousl.student_api.repository.StudentRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

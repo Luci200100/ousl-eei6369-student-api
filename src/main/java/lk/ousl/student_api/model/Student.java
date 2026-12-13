@@ -1,4 +1,4 @@
-package lk.ousl.studentapi.model;
+package lk.ousl.student_api.model;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
