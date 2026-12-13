@@ -1,0 +1,26 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: student-api
+  datasource:
+    # Connects over encrypted SSL/TLS to Amazon RDS PostgreSQL (use DB_SSLMODE=disable only for local non-SSL DB)
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:studentDB}?sslmode=${DB_SSLMODE:require}
+    username: studentDB
+    password: 2127
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+
+# Shows {"status":"UP","components":{"db":{"status":"UP"}}} at /actuator/health for your Viva!
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: always

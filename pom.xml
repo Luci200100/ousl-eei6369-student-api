@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+		 xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+	<modelVersion>4.0.0</modelVersion>
+
+	<parent>
+		<groupId>org.springframework.boot</groupId>
+		<artifactId>spring-boot-starter-parent</artifactId>
+		<version>4.2.0</version>
+		<relativePath/> <!-- lookup parent from repository -->
+	</parent>
+
+	<groupId>lk.ousl</groupId>
+	<artifactId>student-api</artifactId>
+	<version>0.0.1-SNAPSHOT</version>
+	<name>student-api</name>
+	<description>EEI6369 AWS Practical Lab Assessment - Spring Boot 4.2 Student API</description>
+
+	<properties>
+		<!-- Keep Java 17 as required by EEI6369 Assessment Task D.1 -->
+		<java.version>17</java.version>
+
+		<!-- =================================================================== -->
+		<!-- SECURITY CVE FIXES FOR INTELLIJ IDEA (MEND.IO) & AQUA TRIVY SCANNER -->
+		<!-- =================================================================== -->
+		<!-- 1. Fixes CVE-2026-133442 (8.8) in hibernate-core 7.4.15.Final -->
+		<hibernate.version>7.4.17.Final</hibernate.version>
+
+		<!-- 2. Fixes CVE-2026-116561 (9.1), CVE-2026-118028 (9.1) & WebSocket CVEs in Tomcat 11.0.27 -->
+		<tomcat.version>11.0.29</tomcat.version>
+
+		<!-- 3. Fixes CVE-2026-134842 (8.1), CVE-2026-134841 (8.1) & TLS CVEs in PostgreSQL 42.7.14 -->
+		<postgresql.version>42.7.15</postgresql.version>
+
+		<!-- SonarCloud JaCoCo XML Test Coverage Configuration -->
+		<sonar.java.coveragePlugin>jacoco</sonar.java.coveragePlugin>
+		<sonar.coverage.jacoco.xmlReportPaths>${project.build.directory}/site/jacoco/jacoco.xml</sonar.coverage.jacoco.xmlReportPaths>
+	</properties>
+
+	<!-- 4. Fixes CVE-2026-116486 (4.5) in transitive org.objenesis:objenesis:3.3 -->
+	<dependencyManagement>
+		<dependencies>
+			<dependency>
+				<groupId>org.objenesis</groupId>
+				<artifactId>objenesis</artifactId>
+				<version>3.6</version>
+			</dependency>
+		</dependencies>
+	</dependencyManagement>
+
+	<dependencies>
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-actuator</artifactId>
+		</dependency>
+
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-data-jpa</artifactId>
+		</dependency>
+
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-webmvc</artifactId>
+		</dependency>
+
+		<dependency>
+			<groupId>org.postgresql</groupId>
+			<artifactId>postgresql</artifactId>
+			<scope>runtime</scope>
+		</dependency>
+
+		<!-- =================================================================== -->
+		<!-- TEST DEPENDENCIES (Excludes vulnerable 2013 android-json library!)  -->
+		<!-- Fixes CVE-2026-110974 (5.3) in android-json:0.0.20131108.vaadin1    -->
+		<!-- =================================================================== -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-actuator-test</artifactId>
+			<scope>test</scope>
+			<exclusions>
+				<exclusion>
+					<groupId>com.vaadin.external.google</groupId>
+					<artifactId>android-json</artifactId>
+				</exclusion>
+			</exclusions>
+		</dependency>
+
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-data-jpa-test</artifactId>
+			<scope>test</scope>
+			<exclusions>
+				<exclusion>
+					<groupId>com.vaadin.external.google</groupId>
+					<artifactId>android-json</artifactId>
+				</exclusion>
+			</exclusions>
+		</dependency>
+
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-webmvc-test</artifactId>
+			<scope>test</scope>
+			<exclusions>
+				<exclusion>
+					<groupId>com.vaadin.external.google</groupId>
+					<artifactId>android-json</artifactId>
+				</exclusion>
+			</exclusions>
+		</dependency>
+
+		<!-- Safe modern org.json replacement for JSONAssert in unit tests -->
+		<dependency>
+			<groupId>org.json</groupId>
+			<artifactId>json</artifactId>
+			<version>20260814</version>
+			<scope>test</scope>
+		</dependency>
+	</dependencies>
+
+	<build>
+		<finalName>app</finalName>
+		<plugins>
+			<plugin>
+				<groupId>org.springframework.boot</groupId>
+				<artifactId>spring-boot-maven-plugin</artifactId>
+			</plugin>
+
+			<!-- Generates JaCoCo XML coverage report for SonarCloud Quality Gate -->
+			<plugin>
+				<groupId>org.jacoco</groupId>
+				<artifactId>jacoco-maven-plugin</artifactId>
+				<version>0.8.16</version>
+				<executions>
+					<execution>
+						<goals>
+							<goal>prepare-agent</goal>
+						</goals>
+					</execution>
+					<execution>
+						<id>report</id>
+						<phase>verify</phase>
+						<goals>
+							<goal>report</goal>
+						</goals>
+					</execution>
+				</executions>
+			</plugin>
+		</plugins>
+	</build>
+
+</project>

@@ -1,0 +1,95 @@
+name: EEI6369 DevSecOps CI/CD Pipeline
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+env:
+  ECR_REPOSITORY: ousl-student-api
+
+jobs:
+  devsecops-build-scan-push:
+    name: Build, SAST, Trivy Scan & Push to ECR
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 1. Checkout Repository (Full Git History for SonarCloud)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: 2. Set up Java 17 (Eclipse Temurin)
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+          cache: 'maven'
+
+      - name: 2b. Configure Google Maven Central Mirror (Prevents HTTP 429 Too Many Requests)
+        run: |
+          mkdir -p ~/.m2
+          cat << 'EOF' > ~/.m2/settings.xml
+          <settings xmlns="http://maven.apache.org/SETTINGS/1.0.0">
+            <mirrors>
+              <mirror>
+                <id>google-maven-central</id>
+                <name>Google Maven Central Mirror</name>
+                <url>https://maven-central.storage-download.googleapis.com/maven2/</url>
+                <mirrorOf>central</mirrorOf>
+              </mirror>
+            </mirrors>
+          </settings>
+          EOF
+
+      - name: 3. Stage 1 - Compile, Unit Test & Generate Coverage (Maven)
+        run: mvn -B clean verify
+
+      - name: 4. Stage 2 - SonarCloud SAST Scan & Quality Gate Check
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: |
+          if [ -n "$SONAR_TOKEN" ]; then
+            mvn -B org.sonarsource.scanner.maven:sonar-maven-plugin:5.9.0.7382:sonar               -Dsonar.projectKey=${{ vars.SONAR_PROJECT_KEY || secrets.SONAR_PROJECT_KEY }}               -Dsonar.organization=${{ vars.SONAR_ORG || secrets.SONAR_ORG }}               -Dsonar.host.url=https://sonarcloud.io               -Dsonar.qualitygate.wait=true
+          fi
+
+      - name: 5. Stage 3 - Build Multi-Stage Docker Image
+        run: |
+          docker build -t local/${ECR_REPOSITORY}:${{ github.sha }} .
+
+      - name: 6. Stage 4 - Aquasecurity Trivy Container Vulnerability Gate
+        uses: aquasecurity/trivy-action@master
+        with:
+          image-ref: 'local/${{ env.ECR_REPOSITORY }}:${{ github.sha }}'
+          format: 'table'
+          exit-code: '1'
+          ignore-unfixed: true
+          vuln-type: 'os,library'
+          severity: 'CRITICAL'
+
+      - name: 7. Configure Least-Privilege AWS Credentials (Push on main only)
+        if: github.event_name != 'pull_request'
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ vars.AWS_REGION || secrets.AWS_REGION }}
+
+      - name: 8. Login to Amazon ECR (Push on main only)
+        if: github.event_name != 'pull_request'
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: 9. Stage 5 - Tag & Push Validated Image to Amazon ECR
+        if: github.event_name != 'pull_request'
+        env:
+          ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+          IMAGE_SHA: ${{ github.sha }}
+        run: |
+          docker tag local/$ECR_REPOSITORY:$IMAGE_SHA $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_SHA
+          docker tag local/$ECR_REPOSITORY:$IMAGE_SHA $ECR_REGISTRY/$ECR_REPOSITORY:latest
+          docker push $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_SHA
+          docker push $ECR_REGISTRY/$ECR_REPOSITORY:latest
