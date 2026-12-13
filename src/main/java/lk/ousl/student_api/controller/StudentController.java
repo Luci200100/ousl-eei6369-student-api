@@ -43,10 +43,10 @@ public class StudentController {
 
         Student student = new Student();
 
-        student.setRegistrationNo(request.getRegistrationNo());
-        student.setFullName(request.getFullName());
-        student.setEmail(request.getEmail());
-        student.setCourse(request.getCourse());
+        student.setRegistrationNo(request.registrationNo());
+        student.setFullName(request.fullName());
+        student.setEmail(request.email());
+        student.setCourse(request.course());
 
         Student saved = studentRepository.save(student);
 
@@ -61,10 +61,10 @@ public class StudentController {
         return studentRepository.findById(id)
                 .map(existing -> {
 
-                    existing.setRegistrationNo(updated.getRegistrationNo());
-                    existing.setFullName(updated.getFullName());
-                    existing.setEmail(updated.getEmail());
-                    existing.setCourse(updated.getCourse());
+                    existing.setRegistrationNo(updated.registrationNo());
+                    existing.setFullName(updated.fullName());
+                    existing.setEmail(updated.email());
+                    existing.setCourse(updated.course());
 
                     Student saved = studentRepository.save(existing);
 
